@@ -1,0 +1,6 @@
+{
+  "name": "APK Studio",
+  "description": "منصة عربية متكاملة لإدارة مستودعات GitHub ورفع مشاريع Android ZIP باستئناف، تحرير وحفظ قوالب Workflow، توليد مفاتيح Keystore ورفع Secrets، محرك Git كامل، متابعة البناء والتنزيل المستأنف، وتحويل تطبيقات Web إلى مشاريع APK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

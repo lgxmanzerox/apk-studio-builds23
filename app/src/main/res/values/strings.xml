@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">APK Studio</string>
+    <string name="app_tagline">محوّل ومُدير بناء مشاريع أندرويد</string>
+    <string name="nav_project">المشروع</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_git">Git</string>
+    <string name="nav_build">البناء</string>
+    <string name="nav_transfers">التنزيلات</string>
+    <string name="action_build_apk">بناء APK</string>
+    <string name="action_connect_github">ربط GitHub</string>
+    <string name="action_disconnect">فصل</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_new_repo">مستودع جديد</string>
+    <string name="action_import_zip">استيراد أرشيف ZIP</string>
+    <string name="action_pick_folder">اختيار مجلد مشروع</string>
+    <string name="action_pick_files">ملفات متعددة</string>
+    <string name="action_web_to_apk">تحويل Web إلى APK</string>
+    <string name="action_save_template">حفظ كقالب دائم</string>
+    <string name="action_apply_template">تطبيق القالب</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_share">مشاركة</string>
+    <string name="notification_channel_transfers_name">عمليات الرفع والتنزيل</string>
+    <string name="notification_channel_transfers_desc">إشعارات متابعة رفع المشاريع وتنزيل ملفات APK مع دعم الاستئناف</string>
+</resources>
