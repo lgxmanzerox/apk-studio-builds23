@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CallMerge
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -54,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,7 +92,8 @@ fun GitScreen(
     onCreateTag: (String) -> Unit,
     onStashSave: () -> Unit,
     onStashPop: () -> Unit,
-    onOpenRepoBrowser: () -> Unit
+    onOpenRepoBrowser: () -> Unit,
+    onOpenGitHelp: () -> Unit
 ) {
     val snap = state.gitSnapshot
     var subTab by remember { mutableIntStateOf(0) } // 0=Changes, 1=Branches, 2=Log, 3=Tools
@@ -110,8 +113,20 @@ fun GitScreen(
             subtitle = if (snap.isInitialized) "الفرع الحالي: ${snap.currentBranch}" else "استنساخ ومزامنة وفروع وDiff وسجل Commits",
             icon = Icons.Rounded.Source,
             trailing = {
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "تحديث حالة Git")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onOpenGitHelp,
+                        modifier = Modifier.testTag("git_help_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                            contentDescription = "شرح Git للمبتدئين",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onRefresh) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "تحديث حالة Git")
+                    }
                 }
             }
         )

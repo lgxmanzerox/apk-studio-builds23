@@ -339,10 +339,12 @@ object WebToApkGenerator {
                       if [ -x "${'$'}SDKMANAGER" ]; then
                         yes | "${'$'}SDKMANAGER" --licenses > /dev/null 2>&1 || true
                       fi
-                  - uses: gradle/actions/setup-gradle@v4
+                  - name: Setup Gradle
+                    uses: gradle/actions/setup-gradle@v4
                     with:
                       gradle-version: '8.9'
-                      arguments: assembleDebug --stacktrace
+                  - name: Build Debug APK
+                    run: gradle assembleDebug --stacktrace
                   - uses: actions/upload-artifact@v4
                     with:
                       name: webapp-debug-apk

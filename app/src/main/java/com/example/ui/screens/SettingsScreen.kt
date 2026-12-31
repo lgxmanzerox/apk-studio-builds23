@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DarkMode
@@ -123,7 +125,8 @@ fun SettingsScreen(
     onDeleteKeystore: (KeystoreRecordEntity) -> Unit,
     onSetTheme: (dark: Boolean, useSystem: Boolean) -> Unit,
     onSetAutoDownload: (Boolean) -> Unit,
-    onGoToBuild: () -> Unit
+    onGoToBuild: () -> Unit,
+    onOpenHelp: () -> Unit
 ) {
     val cfg = state.projectConfig
     var customPerm by remember { mutableStateOf("") }
@@ -673,6 +676,49 @@ fun SettingsScreen(
                     "تفعيل الألوان الداكنة الزمردية",
                     state.prefs.darkTheme
                 ) { onSetTheme(it, false) }
+            }
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                onClick = onOpenHelp,
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag("settings_help_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "دليل الاستخدام والتحديث و Git",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "شرح مبسّط خطوة بخطوة للمبتدئين مع البحث السريع",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 

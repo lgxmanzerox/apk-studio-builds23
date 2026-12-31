@@ -332,23 +332,31 @@ object ProjectImporter {
                 .toSet()
 
             val toAdd = config.permissions.filter { it !in existingPerms }
-            if (toAdd.isNotEmpty() && m.contains("<application")) {
+            val appTagRegex = Regex("""<application(?=\s|>)""")
+            if (toAdd.isNotEmpty() && appTagRegex.containsMatchIn(m)) {
                 val addBlock = toAdd.joinToString("\n") {
                     """    <uses-permission android:name="$it" />"""
                 } + "\n\n"
-                m = m.replace("<application", "$addBlock    <application")
+                m = appTagRegex.replaceFirst(m, "$addBlock    <application")
             }
             manifestFile.writeText(m)
         }
     }
 
     private fun updateBooleanAttr(xml: String, attr: String, value: Boolean): String {
-        val regex = Regex("""$attr="(true|false)"""")
-        return if (regex.containsMatchIn(xml)) {
-            xml.replace(regex, """$attr="$value"""")
+        // Recover manifests previously corrupted with literal "\n" after <application
+        val cleaned = xml.replace("<application\\n", "<application\n")
+        val appOpenTagRegex = Regex("""<application(?=\s|>)[^>]*>""")
+        val match = appOpenTagRegex.find(cleaned) ?: return cleaned
+        val tag = match.value
+        val attrRegex = Regex("""$attr="(true|false)"""")
+        val updatedTag = if (attrRegex.containsMatchIn(tag)) {
+            tag.replace(attrRegex, "$attr=\"$value\"")
         } else {
-            xml.replace("<application", """<application\n        $attr="$value"""")
+            val tagPrefix = "<application"
+            tagPrefix + "\n        $attr=\"$value\"" + tag.removePrefix(tagPrefix)
         }
+        return cleaned.replaceRange(match.range, updatedTag)
     }
 
     private fun escapeXml(s: String): String =

@@ -75,18 +75,6 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 object DefaultWorkflowTemplates {
-    private val ANDROID_SDK_LICENSE_STEP = """
-      - name: Accept Android SDK Licenses
-        run: |
-          SDK_DIR="${'$'}{ANDROID_HOME:-${'$'}{ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=${'$'}SDK_DIR" >> "${'$'}GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=${'$'}SDK_DIR" >> "${'$'}GITHUB_ENV"
-          SDKMANAGER="${'$'}SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          if [ -x "${'$'}SDKMANAGER" ]; then
-            yes | "${'$'}SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          fi
-    """.trimIndent()
-
     val ANDROID_DEBUG_YAML = """
 name: Build Android Debug APK
 
@@ -148,10 +136,16 @@ jobs:
             chmod +x ./gradlew
           fi
 
-      - name: Build Debug APK
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          arguments: {{gradle_task}} --stacktrace
+
+      - name: Build Debug APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew {{gradle_task}} --stacktrace
+          else
+            gradle {{gradle_task}} --stacktrace
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -205,7 +199,7 @@ jobs:
           KEY_PASSWORD: ${'$'}{{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "${'$'}KEYSTORE_BASE64" ]; then
-            echo "${'$'}KEYSTORE_BASE64" | base64 -d > "${'$'}GITHUB_WORKSPACE/my-upload-key.jks"
+            printf '%s' "${'$'}KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${'$'}GITHUB_WORKSPACE/my-upload-key.jks"
           fi
           if [ ! -f "${'$'}GITHUB_WORKSPACE/my-upload-key.jks" ]; then
             echo "::warning::KEYSTORE_BASE64 secret not set or keystore missing; generating fallback keystore"
@@ -411,26 +405,59 @@ jobs:
         if (Regex("""packages:\s*['"]?[^\n]*\btools\b""").containsMatchIn(yaml)) {
             issues.add("يطلب الحزمة الملغاة 'tools' في sdkmanager")
         }
+        if (hasSetupGradleArguments(yaml)) {
+            issues.add("يستخدم المعامل الملغى arguments: مع gradle/actions/setup-gradle@v4 (يجب فصله إلى خطوة run مستقلة)")
+        }
         if (yaml.contains("actions/setup-java@v4")) {
             issues.add("يستخدم actions/setup-java@v4 القديم (يُنصح بالترقية إلى v5)")
         }
         return issues
     }
 
+    private fun hasSetupGradleArguments(yaml: String): Boolean {
+        val lines = yaml.lines()
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            if (line.contains("gradle/actions/setup-gradle")) {
+                val baseIndent = line.takeWhile { it == ' ' }.length
+                var j = i + 1
+                while (j < lines.size) {
+                    val next = lines[j]
+                    val trimmed = next.trim()
+                    if (trimmed.isEmpty()) {
+                        j++
+                        continue
+                    }
+                    val nextIndent = next.takeWhile { it == ' ' }.length
+                    if (nextIndent < baseIndent || (nextIndent <= baseIndent && trimmed.startsWith("- "))) {
+                        break
+                    }
+                    if (trimmed.startsWith("arguments:")) {
+                        return true
+                    }
+                    j++
+                }
+            }
+            i++
+        }
+        return false
+    }
+
     /**
      * Replaces legacy android-actions/setup-android step blocks with a safe shell step
-     * using the pre-installed Android SDK on GitHub runners, and upgrades setup-java@v4 -> v5.
+     * using the pre-installed Android SDK on GitHub runners, splits removed `arguments:`
+     * out of `gradle/actions/setup-gradle`, and upgrades setup-java@v4 -> v5.
      */
     fun autoFixLegacyYaml(yaml: String): String {
-        var result = yaml.replace("actions/setup-java@v4", "actions/setup-java@v5")
+        val result = yaml.replace("actions/setup-java@v4", "actions/setup-java@v5")
 
-        val lines = result.lines().toMutableList()
+        val lines = result.lines()
         val out = mutableListOf<String>()
         var i = 0
         while (i < lines.size) {
             val line = lines[i]
             if (line.contains("android-actions/setup-android")) {
-                // If previous emitted line was `- name: ...` for this exact step, replace from that indent
                 val prevNameIdx = if (out.isNotEmpty() && out.last().trimStart().startsWith("- name:")) out.lastIndex else -1
                 val stepIndent = if (prevNameIdx >= 0) {
                     out[prevNameIdx].takeWhile { it == ' ' }
@@ -441,7 +468,6 @@ jobs:
                     out.removeAt(prevNameIdx)
                 }
 
-                // Skip indented `with:` / `env:` children belonging to this broken action step
                 val bodyIndentLen = stepIndent.length + 2
                 var j = i + 1
                 while (j < lines.size) {
@@ -471,6 +497,83 @@ jobs:
                 out.add("${cmd}  yes | \"\$SDKMANAGER\" --licenses > /dev/null 2>&1 || true")
                 out.add("${cmd}fi")
                 i = j
+            } else if (line.contains("gradle/actions/setup-gradle")) {
+                val prevNameIdx = if (out.isNotEmpty() && out.last().trimStart().startsWith("- name:")) out.lastIndex else -1
+                val stepIndent = if (prevNameIdx >= 0) {
+                    out[prevNameIdx].takeWhile { it == ' ' }
+                } else {
+                    line.takeWhile { it == ' ' }
+                }
+                val originalName = if (prevNameIdx >= 0) {
+                    out[prevNameIdx].trimStart().removePrefix("- name:").trim()
+                } else {
+                    "Run Gradle"
+                }
+
+                val bodyIndentLen = stepIndent.length + 2
+                var j = i + 1
+                val otherWithLines = mutableListOf<String>()
+                var extractedArgs: String? = null
+                var insideWith = false
+                var withIndentLen = -1
+                val otherStepLines = mutableListOf<String>()
+
+                while (j < lines.size) {
+                    val next = lines[j]
+                    val trimmed = next.trim()
+                    if (trimmed.isEmpty()) {
+                        j++
+                        continue
+                    }
+                    val nextIndent = next.takeWhile { it == ' ' }.length
+                    if (nextIndent < bodyIndentLen || (nextIndent <= stepIndent.length && trimmed.startsWith("- "))) {
+                        break
+                    }
+                    if (trimmed == "with:") {
+                        insideWith = true
+                        withIndentLen = nextIndent
+                    } else if (insideWith && nextIndent > withIndentLen) {
+                        if (trimmed.startsWith("arguments:")) {
+                            extractedArgs = trimmed.removePrefix("arguments:").trim().trim('\'', '"')
+                        } else {
+                            otherWithLines.add(next)
+                        }
+                    } else {
+                        insideWith = false
+                        otherStepLines.add(next)
+                    }
+                    j++
+                }
+
+                if (extractedArgs != null) {
+                    val usesLine = line.trimStart().removePrefix("- ").trimStart()
+                    if (prevNameIdx >= 0) {
+                        out[prevNameIdx] = "${stepIndent}- name: Setup Gradle"
+                    } else {
+                        out.add("${stepIndent}- name: Setup Gradle")
+                    }
+                    out.add("${stepIndent}  $usesLine")
+                    if (otherWithLines.isNotEmpty()) {
+                        out.add("${stepIndent}  with:")
+                        out.addAll(otherWithLines)
+                    }
+                    out.addAll(otherStepLines)
+                    out.add("")
+                    val sub = "$stepIndent  "
+                    val cmd = "$stepIndent    "
+                    val runName = if (originalName.equals("Setup Gradle", ignoreCase = true)) "Run Gradle" else originalName
+                    out.add("${stepIndent}- name: $runName")
+                    out.add("${sub}run: |")
+                    out.add("${cmd}if [ -f \"./gradlew\" ]; then")
+                    out.add("${cmd}  ./gradlew $extractedArgs")
+                    out.add("${cmd}else")
+                    out.add("${cmd}  gradle $extractedArgs")
+                    out.add("${cmd}fi")
+                    i = j
+                } else {
+                    out.add(line)
+                    i++
+                }
             } else {
                 out.add(line)
                 i++

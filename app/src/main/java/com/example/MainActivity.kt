@@ -84,6 +84,8 @@ import com.example.ui.screens.ProjectScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TransfersScreen
 import com.example.ui.sheets.GitHubAccountSheet
+import com.example.ui.sheets.HelpGuideSheet
+import com.example.ui.sheets.HelpSection
 import com.example.ui.sheets.ProjectUpdateDiffDialog
 import com.example.ui.sheets.RepoBrowserSheet
 import com.example.ui.theme.ApkStudioTheme
@@ -118,6 +120,7 @@ private fun ApkStudioRoot(
     // Pending metadata for SAF import/export flows
     var pendingKeystoreImportMeta by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingKeystoreExport by remember { mutableStateOf<KeystoreRecordEntity?>(null) }
+    var helpSection by remember { mutableStateOf<HelpSection?>(null) }
 
     val notificationPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -311,7 +314,8 @@ private fun ApkStudioRoot(
                             },
                             onOpenRepoBrowser = { viewModel.setShowRepoBrowserSheet(true) },
                             onGoToSettings = { viewModel.selectTab(StudioTab.SETTINGS) },
-                            onGoToBuild = { viewModel.selectTab(StudioTab.BUILD) }
+                            onGoToBuild = { viewModel.selectTab(StudioTab.BUILD) },
+                            onOpenHelp = { helpSection = HelpSection.USAGE }
                         )
 
                         StudioTab.SETTINGS -> SettingsScreen(
@@ -333,7 +337,8 @@ private fun ApkStudioRoot(
                             onDeleteKeystore = viewModel::deleteKeystoreRecord,
                             onSetTheme = viewModel::setTheme,
                             onSetAutoDownload = viewModel::setAutoDownload,
-                            onGoToBuild = { viewModel.selectTab(StudioTab.BUILD) }
+                            onGoToBuild = { viewModel.selectTab(StudioTab.BUILD) },
+                            onOpenHelp = { helpSection = HelpSection.USAGE }
                         )
 
                         StudioTab.GIT -> GitScreen(
@@ -356,7 +361,8 @@ private fun ApkStudioRoot(
                             onCreateTag = viewModel::gitCreateTag,
                             onStashSave = viewModel::gitStashSave,
                             onStashPop = viewModel::gitStashPop,
-                            onOpenRepoBrowser = { viewModel.setShowRepoBrowserSheet(true) }
+                            onOpenRepoBrowser = { viewModel.setShowRepoBrowserSheet(true) },
+                            onOpenGitHelp = { helpSection = HelpSection.GIT }
                         )
 
                         StudioTab.BUILD -> BuildScreen(
@@ -483,6 +489,17 @@ private fun ApkStudioRoot(
             comparison = comp,
             onApplySelected = viewModel::applyProjectUpdateComparison,
             onUseAllNew = viewModel::dismissProjectUpdateComparison
+        )
+    }
+
+    helpSection?.let { initial ->
+        HelpGuideSheet(
+            initialSection = initial,
+            onDismiss = { helpSection = null },
+            onNavigateToTab = { tab ->
+                helpSection = null
+                viewModel.selectTab(tab)
+            }
         )
     }
 }

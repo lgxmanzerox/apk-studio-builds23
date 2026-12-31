@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CreateNewFolder
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -73,7 +75,8 @@ fun ProjectScreen(
     onExportZip: () -> Unit,
     onOpenRepoBrowser: () -> Unit,
     onGoToSettings: () -> Unit,
-    onGoToBuild: () -> Unit
+    onGoToBuild: () -> Unit,
+    onOpenHelp: () -> Unit
 ) {
     val scroll = rememberScrollState()
     val cfg = state.projectConfig
@@ -143,6 +146,36 @@ fun ProjectScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             maxLines = 1
                         )
+                    }
+
+                    Surface(
+                        onClick = onOpenHelp,
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("project_help_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                contentDescription = "فتح دليل الاستخدام",
+                                tint = Color(0xFFA7F3D0),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "الدليل",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
 
